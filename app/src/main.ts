@@ -32,7 +32,7 @@ import {
   targetYear,
   verdictCopy,
 } from './ui/summary.js';
-import { FILIERA_LABEL, fmt, nSpec } from './ui/text.js';
+import { COUNTY_STORAGE_KEY, FILIERA_LABEL, fmt, initialCounty, nSpec } from './ui/text.js';
 
 const DATA_ROOT = new URL('data/v1/', document.baseURI);
 
@@ -63,7 +63,9 @@ function buildUi(index: DatasetIndex): void {
   const shortlist = buildShortlist();
   const counties = byCounty(index);
   const countyCodes = [...counties.keys()].sort();
-  const firstCounty = countyCodes[0];
+  let savedCounty: string | null = null;
+  try { savedCounty = localStorage.getItem(COUNTY_STORAGE_KEY); } catch { /* storage unavailable: use the default */ }
+  const firstCounty = initialCounty(countyCodes, savedCounty);
 
   if (firstCounty === undefined) {
     root.replaceChildren(
@@ -409,7 +411,10 @@ function buildUi(index: DatasetIndex): void {
       dataNote.textContent = synthetic
         ? 'Deocamdată sunt date simulate, generate în acest proiect. Cifrele reale vin din ' +
           'listele publicate pe admitere.edu.ro, descărcate și verificate înainte de publicare.'
-        : `Praguri publicate pe admitere.edu.ro pentru ${countyName(code)}, ${newest.year}. Locurile și codurile sunt istorice, nu oferta confirmată pentru anul estimat.`;
+        : `Praguri publicate pe admitere.edu.ro pentru ${countyName(code)}, ${newest.year}. Locurile și codurile sunt istorice, nu oferta confirmată pentru anul estimat.` +
+          datasets.filter((d) => d.provenance === 'derived').map((d) =>
+            ` Pragurile din ${d.year} sunt preluate din coloana „anul anterior” a tabelului ${d.year + 1}, ` +
+            'nu sunt verificate și nu intră în estimare; le găsești la „Istoric și surse”.').join('');
 
       chart.hidden = false;
       ruler.hidden = false;
@@ -431,7 +436,10 @@ function buildUi(index: DatasetIndex): void {
   }
 
   retry.addEventListener('click', () => void selectCounty(countySelect.value));
-  countySelect.addEventListener('change', () => void selectCounty(countySelect.value));
+  countySelect.addEventListener('change', () => {
+    try { localStorage.setItem(COUNTY_STORAGE_KEY, countySelect.value); } catch { /* the choice just is not remembered */ }
+    void selectCounty(countySelect.value);
+  });
   mediaInput.addEventListener('input', () => {
     // A typed media is an exam result: exact, and no longer the estimate.
     estimatedMediaSd = 0;
@@ -453,6 +461,7 @@ function buildUi(index: DatasetIndex): void {
     });
   }
 
+  countySelect.value = firstCounty;
   void selectCounty(firstCounty);
 }
 

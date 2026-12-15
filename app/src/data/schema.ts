@@ -50,8 +50,11 @@ export interface AdmissionRow {
   readonly filiera: Filiera;
   /** Language of instruction, e.g. "Româna", "Germana". */
   readonly limba: string;
-  /** Seats offered (locuri). Non-negative integer. */
-  readonly seats: number;
+  /**
+   * Seats offered (locuri). Non-negative integer. `null` only in a `derived`
+   * dataset, whose source carries a cutoff but no seat count.
+   */
+  readonly seats: number | null;
   /** Occupied seats, when published. Missing means occupancy is unknown. */
   readonly occupiedSeats?: number;
   /**
@@ -78,8 +81,14 @@ export interface AdmissionRow {
  * into the index, and surfaced in the UI rather than left to a README nobody
  * reads. A cutoff that looks official but was invented is the single worst
  * failure this app can have.
+ *
+ * `derived` cutoffs were not read from their own year's allocation table. They
+ * are the "previous year" column of the following year's official table: the
+ * ministry published them, but nothing here has checked them against the year
+ * they describe, and they carry no seat counts or occupancy. They are shown as
+ * unverified history and never enter the prediction model.
  */
-export const PROVENANCES = ['official', 'synthetic'] as const;
+export const PROVENANCES = ['official', 'synthetic', 'derived'] as const;
 export type Provenance = (typeof PROVENANCES)[number];
 
 /** One emitted county file: `data/v1/<year>/<county>.json`. */
@@ -238,7 +247,7 @@ function checkRow(c: Checker, path: string, value: unknown): void {
   c.str(`${path}.specLabel`, row['specLabel']);
   c.str(`${path}.profile`, row['profile'], { allowEmpty: true });
   c.str(`${path}.limba`, row['limba'], { allowEmpty: true });
-  c.int(`${path}.seats`, row['seats'], { min: 0 });
+  if (row['seats'] !== null) c.int(`${path}.seats`, row['seats'], { min: 0 });
   if (row['occupiedSeats'] !== undefined) {
     // Official allocations can exceed the originally offered places. Preserve both counts.
     c.int(`${path}.occupiedSeats`, row['occupiedSeats'], { min: 0 });
@@ -328,6 +337,10 @@ export function assertCountyDataset(value: unknown, what = 'county dataset'): Co
       if (provenance === 'synthetic' && sources.length > 0) {
         c.fail('$.sources', 'synthetic datasets must not cite sources');
       }
+      // A derived number is only as good as the table it was copied from.
+      if (provenance === 'derived' && sources.length === 0) {
+        c.fail('$.sources', 'derived datasets must cite the table they were taken from');
+      }
     }
 
     const rows = root['rows'];
@@ -339,6 +352,14 @@ export function assertCountyDataset(value: unknown, what = 'county dataset'): Co
         const path = `$.rows[${i}]`;
         checkRow(c, path, row);
         if (isRecord(row)) {
+          // Only a derived table may lack seats, and it knows nothing else about them.
+          if (provenance === 'derived'
+            ? row['seats'] !== null || row['occupiedSeats'] !== undefined
+            : row['seats'] === null) {
+            c.fail(`${path}.seats`, provenance === 'derived'
+              ? 'derived datasets carry no seat or occupancy counts'
+              : 'seats may be null only in a derived dataset');
+          }
           // Rows must agree with the file they live in — a mixed-year file
           // would silently reintroduce the cross-epoch comparison we banned.
           if (year !== undefined && row['year'] !== year) {

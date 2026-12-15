@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-16T05:23:43.963Z",
+  "generatedAt": "2026-12-15T13:18:38.782Z",
   "datasets": [
     {
       "year": 2026,
@@ -589,6 +589,13 @@
       "path": "2025/VS.json",
       "rowCount": 73,
       "provenance": "official"
+    },
+    {
+      "year": 2024,
+      "county": "SB",
+      "path": "2024/SB.json",
+      "rowCount": 71,
+      "provenance": "derived"
     }
   ]
 }

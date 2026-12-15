@@ -52,3 +52,34 @@ export function parseSpecializations(json: string, ctx: ParseContext): Admission
       lastMedia, vocational: filiera === 'vocationala' };
   });
 }
+
+/**
+ * The previous year's cutoffs, as carried in a table's `uma` column.
+ *
+ * These are published by the ministry but belong to another year's allocation,
+ * which nothing here has seen. The column is not reliable in general: the 2026
+ * tables' `uma` matches the real 2025 cutoff for 4 of 1,476 matched courses.
+ * Callers therefore name each table they trust, publish the result as
+ * `derived`, and keep it out of the model.
+ *
+ * Each row keeps its course identity from the table it came from, including
+ * that table's option code as a key (the previous year's code is unknown).
+ * Seats and occupancy are not carried: the column has none. Rows without a
+ * previous-year value are omitted.
+ */
+export function parsePreviousYearCutoffs(json: string, ctx: ParseContext): AdmissionRow[] {
+  const rows = parseSpecializations(json, ctx);
+  const data = JSON.parse(json) as Record<string, unknown>[];
+  return rows.flatMap((row, index): AdmissionRow[] => {
+    const cell = data[index]?.['uma'];
+    if (typeof cell !== 'string') return [];
+    let lastMedia: number | null;
+    try { lastMedia = parseMediaCell(normalizeText(cell)); }
+    catch { throw new PageStructureError(ctx.sourceUrl, `row ${index}: invalid previous-year cutoff`); }
+    if (lastMedia === null) return [];
+    // The previous year's seats and occupancy are not in this table.
+    return [{ year: ctx.year - 1, county: row.county, schoolCode: row.schoolCode, schoolName: row.schoolName,
+      specId: row.specId, specLabel: row.specLabel, profile: row.profile, filiera: row.filiera,
+      limba: row.limba, seats: null, lastMedia, vocational: row.vocational }];
+  });
+}

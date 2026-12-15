@@ -5,7 +5,8 @@ import { COUNTY_NAMES } from '../../app/src/data/counties.js';
 import { assertCountyDataset, assertDatasetIndex } from '../src/schema.js';
 import { PUBLIC_DATA_DIR } from '../src/paths.js';
 import { FIXTURES_DIR } from '../src/paths.js';
-import { parseSpecializations } from '../src/parse/specialization.js';
+import { parsePreviousYearCutoffs, parseSpecializations } from '../src/parse/specialization.js';
+import { DERIVED_PREVIOUS_YEAR } from '../src/archive.js';
 import { toCountyDataset } from '../src/emit.js';
 import { fitCutoffModel, predict, specKey } from '../src/model.js';
 
@@ -26,7 +27,7 @@ describe('official archive', () => {
     const index = assertDatasetIndex(JSON.parse(await readFile(join(PUBLIC_DATA_DIR, 'index.json'), 'utf8')));
     const codes = Object.keys(COUNTY_NAMES).sort();
     expect(codes).toHaveLength(42);
-    expect(index.datasets).toHaveLength(84);
+    expect(index.datasets.filter((entry) => entry.provenance === 'official')).toHaveLength(84);
     for (const year of [2025, 2026]) {
       expect(index.datasets.filter((entry) => entry.year === year).map((entry) => entry.county).sort()).toEqual(codes);
       for (const county of codes) {
@@ -44,13 +45,46 @@ describe('official archive', () => {
     }
   });
 
+  it('publishes 2024 Sibiu cutoffs from the 2025 table as unverified, outside the model', async () => {
+    expect(DERIVED_PREVIOUS_YEAR).toEqual([{ year: 2025, county: 'SB' }]);
+    const index = assertDatasetIndex(JSON.parse(await readFile(join(PUBLIC_DATA_DIR, 'index.json'), 'utf8')));
+    expect(index.datasets.filter((entry) => entry.provenance !== 'official')).toEqual([
+      { year: 2024, county: 'SB', path: '2024/SB.json', rowCount: 71, provenance: 'derived' },
+    ]);
+    const rows = parsePreviousYearCutoffs(await snapshot(2025), { year: 2025, county: 'SB', sourceUrl: source(2025) });
+    rows.sort((a, b) => a.schoolCode.localeCompare(b.schoolCode) || a.specId.localeCompare(b.specId));
+    const derived = assertCountyDataset(JSON.parse(await readFile(join(PUBLIC_DATA_DIR, '2024/SB.json'), 'utf8')));
+    expect(derived).toMatchObject({ year: 2024, county: 'SB', provenance: 'derived', sources: [source(2025)] });
+    expect(derived.rows).toEqual(JSON.parse(JSON.stringify(rows)));
+    // The cutoff is the table's previous-year column, never its current one; seats are unknown.
+    const lazar = derived.rows.find((row) => row.specId === '113');
+    expect(lazar).toMatchObject({ year: 2024, schoolName: 'COLEGIUL NAȚIONAL "GHEORGHE LAZĂR" SIBIU', lastMedia: 9.57, seats: null });
+    expect(lazar).not.toHaveProperty('occupiedSeats');
+    expect(derived.rows.every((row) => row.seats === null && row.lastMedia !== null)).toBe(true);
+
+    // The forecast is the same with or without the unverified year.
+    const official = [await dataset(2025), await dataset(2026)];
+    expect(fitCutoffModel([derived, ...official], 2027)).toEqual(fitCutoffModel(official, 2027));
+    expect(() => fitCutoffModel([derived], 2025)).toThrow('no history');
+  });
+
+  it('refuses seat counts on derived data, missing seats elsewhere, and unsourced derived data', async () => {
+    const official = await dataset(2025);
+    const row = official.rows[0]!;
+    const derived = { ...official, year: 2024, provenance: 'derived', rows: [{ ...row, year: 2024, seats: null, occupiedSeats: undefined }] };
+    expect(() => assertCountyDataset(derived)).not.toThrow();
+    expect(() => assertCountyDataset({ ...derived, rows: [{ ...row, year: 2024 }] })).toThrow('no seat or occupancy');
+    expect(() => assertCountyDataset({ ...derived, sources: [] })).toThrow('must cite the table');
+    expect(() => assertCountyDataset({ ...official, rows: [{ ...row, seats: null }] })).toThrow('only in a derived dataset');
+  });
+
   it('reproduces complete official county tables and current, not previous, cutoffs', async () => {
     const previous = await dataset(2025);
     const current = await dataset(2026);
     expect(previous.rows).toHaveLength(74);
     expect(current.rows).toHaveLength(117);
-    expect(previous.rows.reduce((sum, row) => sum + row.seats, 0)).toBe(2344);
-    expect(current.rows.reduce((sum, row) => sum + row.seats, 0)).toBe(3474);
+    expect(previous.rows.reduce((sum, row) => sum + (row.seats ?? 0), 0)).toBe(2344);
+    expect(current.rows.reduce((sum, row) => sum + (row.seats ?? 0), 0)).toBe(3474);
     expect(previous.rows.find((row) => row.specId === '113')).toMatchObject({
       schoolName: 'COLEGIUL NAȚIONAL "GHEORGHE LAZĂR" SIBIU', lastMedia: 9.37,
     });

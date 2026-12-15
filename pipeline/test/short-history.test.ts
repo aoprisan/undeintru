@@ -7,7 +7,7 @@ function shiftedHistory(shift: number, count = 20): CountyDataset[] {
   const base = generateHistory({ seed: 7, county: 'SB', years: [2025], specCount: count }).datasets[0]!;
   // Distinct course identities and no censoring, to isolate a county shock.
   const rows = base.rows.map((row, i) => ({ ...row, specLabel: `Course ${i}`,
-    vocational: false, lastMedia: 7, occupiedSeats: row.seats }));
+    vocational: false, lastMedia: 7, occupiedSeats: row.seats ?? 0 }));
   return [{ ...base, rows }, { ...base, year: 2026,
     rows: rows.map((row) => ({ ...row, year: 2026, lastMedia: 7 + shift })) }];
 }
@@ -81,7 +81,7 @@ describe('short-history uncertainty', () => {
           ? robustScale(changes.map((change) => change - shift))! : SIGMA_PRIOR;
         const oldSd = Math.hypot(TAU_PRIOR, oldSigma);
         for (const row of datasets[2]!.rows) {
-          if (row.lastMedia === null || row.vocational || row.occupiedSeats! < row.seats) continue;
+          if (row.lastMedia === null || row.vocational || row.occupiedSeats! < row.seats!) continue;
           const result = predict(model, specKey(row), null);
           if (result.kind !== 'estimate') continue;
           count += 1;

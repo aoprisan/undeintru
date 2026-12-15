@@ -27,8 +27,9 @@ The 2026 option codes were reassigned. Historical model matching now uses
 school code and course details instead of assuming the same option code means
 the same course each year. Ambiguous course identities are omitted. For Sibiu there are
 27 unambiguous matching courses with binding cutoffs in both years. The source's
-`uma` previous-year column contains inconsistencies and is not used; historical
-cutoffs come from each year's own `um` field.
+`uma` previous-year column contains inconsistencies and is not used by the model;
+official cutoffs come from each year's own `um` field. The one exception, shown
+as unverified history only, is described under “Unverified 2024 Sibiu cutoffs”.
 
 Reproduce offline:
 
@@ -165,3 +166,41 @@ calibrations are independent of the newly populated admission cutoffs.
   county load with retry, and an offline reload under the service worker.
   `just e2e` runs it; CI runs it after the build. It replaces the manual
   browser checks noted above.
+
+## Sibiu as the opening county — 2026-12-15
+
+- The app opens on Sibiu, where the school estimator's pilot runs, instead of
+  the first county alphabetically. A county chosen from the list is remembered
+  in this browser's local storage and reopened on the next visit; without
+  storage the page still opens on Sibiu.
+- Mixed-case school names from the 2026 source capitalize connecting words
+  ("Samuel Von Brukenthal", "Școala Națională De Gaz"). The page lowers them
+  for display only; published data keeps the source spelling, and names
+  published entirely in capitals are unchanged.
+- `initialCounty` and `schoolDisplayName` in `app/src/ui/text.ts` are covered by
+  `pipeline/test/ui-summary.test.ts`; a browser test covers the opening county
+  and the reload.
+
+## Unverified 2024 Sibiu cutoffs — 2026-12-15
+
+- `app/public/data/v1/2024/SB.json` holds 71 cutoffs for 2024, copied from the
+  previous-year (`uma`) column of the official 2025 Sibiu table. Its provenance
+  is the new value `derived`: published by the ministry, but not read from the
+  2024 allocation and not checked against it.
+- Evidence for the column: in the 2025 Sibiu table it tracks the 2025 cutoffs
+  (correlation 0.97 on 63 filled courses, median difference 0.48). Evidence
+  against trusting it in general: the same column in the 2026 tables matches the
+  real 2025 cutoff for 0 of 29 matched Sibiu courses and 4 of 1,476 nationally.
+  `DERIVED_PREVIOUS_YEAR` in `pipeline/src/archive.ts` therefore names the one
+  table used; no other county or year is derived.
+- Derived rows carry no seats or occupancy (`seats: null`, allowed only for this
+  provenance) and reuse the 2025 option code as a key, which the page does not
+  show. Three 2025 courses without a previous-year value are omitted.
+- `fitCutoffModel` drops derived datasets, so every forecast, band and pinned
+  calibration figure is unchanged. The year appears only under “Istoric și
+  surse” and in saved lists, marked “neverificat”, with a note under the list.
+- The ministry site reset every connection from the build environment on this
+  date, so the real 2023 and 2024 tables were not retrieved. Replace this file
+  with an official snapshot if one is harvested.
+- Re-emission restamped `generatedAt` on all published files; their rows are
+  byte-identical to the previous generation.

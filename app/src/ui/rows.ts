@@ -4,7 +4,7 @@ import type { AdmissionRow } from '../data/schema.js';
 import { chanceBand } from '../model/predict.js';
 import { el, pos } from './dom.js';
 import type { Scored } from './summary.js';
-import { CHANCE_LABEL, fmt } from './text.js';
+import { CHANCE_LABEL, fmt, schoolDisplayName } from './text.js';
 
 /**
  * A row is a small multiple of the ruler at the top: the same 1–10 scale, the
@@ -21,7 +21,7 @@ export function buildRow(row: AdmissionRow, index: number): RowView {
   const li = el('li', { class: 'row' });
   li.style.setProperty('--i', String(index));
 
-  const details = [row.specLabel, row.profile, `${row.seats} locuri în ${row.year}`].filter(
+  const details = [row.specLabel, row.profile, row.seats === null ? '' : `${row.seats} locuri în ${row.year}`].filter(
     (part) => part !== '',
   );
   if (row.limba !== 'Româna' && row.limba !== '') details.splice(2, 0, `predare în ${row.limba}`);
@@ -30,7 +30,7 @@ export function buildRow(row: AdmissionRow, index: number): RowView {
   const meta = el('div', { class: 'row-meta' });
 
   li.append(
-    el('div', { class: 'row-id' }, el('h3', {}, row.schoolName), el('p', {}, details.join(' · '))),
+    el('div', { class: 'row-id' }, el('h3', {}, schoolDisplayName(row.schoolName)), el('p', {}, details.join(' · '))),
     meta,
     plot,
   );
@@ -88,7 +88,7 @@ export function paintRow(view: RowView, scored: Scored, media: number | null): v
           : prediction.reason === 'no-cutoff' ? 'fără prag publicat' : 'fără istoric';
     const figures =
       prediction.kind === 'open'
-        ? `${row.seats - (row.occupiedSeats ?? row.seats)} locuri neocupate în ${row.year}`
+        ? `${(row.seats ?? 0) - (row.occupiedSeats ?? row.seats ?? 0)} locuri neocupate în ${row.year}`
         : prediction.reason === 'vocational'
           ? 'media nu decide'
           : prediction.reason === 'no-cutoff' ? 'date insuficiente' : 'nou anul acesta';
