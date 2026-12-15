@@ -151,3 +151,17 @@ calibrations are independent of the newly populated admission cutoffs.
 - Dependencies were updated the same day: `vitest` 3 to 5 and in-range updates
   elsewhere. Four moderate `glob`/`minimatch` advisories remain under
   `workbox-build`, which has no fixed release.
+
+## Interface split and browser tests — 2026-12-15
+
+- `app/src/main.ts` now holds layout, state and events only. Rows and groups,
+  the estimator panel, DOM helpers and wording moved to `app/src/ui/`. What the
+  page says for a media (verdict, band range, grouping, ordering, filtering,
+  admission year) is in `ui/summary.ts`, which has no DOM and is covered by
+  `pipeline/test/ui-summary.test.ts`. Behaviour and wording are unchanged.
+- `app/e2e/smoke.spec.ts` drives the production build in Chromium at desktop
+  and phone sizes: a typed average, input bounds and truncation, search and
+  filiera filters, the saved list across a reload, the estimator, a failed
+  county load with retry, and an offline reload under the service worker.
+  `just e2e` runs it; CI runs it after the build. It replaces the manual
+  browser checks noted above.

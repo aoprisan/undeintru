@@ -81,5 +81,10 @@ lint:
 test:
     npm run test --workspace pipeline
 
-# Everything CI runs. Offline: no recipe here touches the network.
+# Browser smoke tests against the production build, served on this machine only.
+# Needs a Chromium: `npx playwright install chromium` once.
+e2e: build
+    npm run e2e --workspace app
+
+# Everything CI checks before building. Offline: no recipe here touches the network.
 check: typecheck lint test

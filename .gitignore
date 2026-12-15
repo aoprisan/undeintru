@@ -9,3 +9,7 @@ pipeline/normalized/
 dev-dist/
 coverage/
 .vite/
+
+# playwright
+test-results/
+playwright-report/
