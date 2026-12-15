@@ -27,6 +27,7 @@ import {
   type FittedModel,
   type Prediction,
 } from './model/predict.js';
+import { empiricalSpread } from './model/calibration.js';
 import {
   MarksError,
   predictMarks,
@@ -720,7 +721,7 @@ function buildUi(index: DatasetIndex): void {
     const today = new Date();
     const nextExam = today.getFullYear() + (today.getMonth() >= 8 ? 1 : 0);
     const target = Math.max(latest.year + 1, nextExam) + 8 - estimatedGrade;
-    model = fitCutoffModel(history, target);
+    model = fitCutoffModel(history, target, { spreadFloor: empiricalSpread });
   }
   let filiera: Filiera | 'toate' = 'toate';
 
@@ -809,18 +810,27 @@ function buildUi(index: DatasetIndex): void {
       verdictSub.textContent = parts.join(' ');
     }
 
+    // The band is as wide as cutoffs at that level have moved, so it differs
+    // from course to course; the header gives the range across the county.
+    const countyWidth = model.sd * Z_80;
+    const widths = answerable.map((s) =>
+      s.prediction.kind === 'estimate' ? s.prediction.sd * Z_80 : countyWidth);
+    const narrowest = (widths.length > 0 ? Math.min(...widths) : countyWidth).toFixed(2);
+    const widest = (widths.length > 0 ? Math.max(...widths) : countyWidth).toFixed(2);
     epoch.textContent =
       `fiecare liniuță = un prag · praguri ${model.baseYear} → estimare ${model.targetYear} · ` +
-      `bandă orientativă ±${(model.sd * Z_80).toFixed(2)}`;
+      `bandă orientativă ±${narrowest === widest ? narrowest : `${narrowest}–${widest}`}`;
 
     modelNote.textContent =
       `Banda pentru ${model.targetYear} arată intervalul de 80% presupus de model, nu o precizie verificată. ` +
       (model.evidence === 'estimated'
         ? 'Lățimea este estimată din variațiile istorice. '
-        : 'Istoricul este scurt; lățimea combină valori implicite cu variațiile observate. ') +
-      'În testul pe 1.504 specializări din 2026, folosind doar date din 2025, ' +
-      '46,68% dintre praguri au fost în banda de 80%. Benzile revizuite pentru 2027 ' +
-      'nu au încă o validare pe rezultate reale independente. Etichetele sunt orientative, nu garanții de admitere.';
+        : 'Istoricul este scurt, așa că banda nu coboară sub variația măsurată între 2025 și 2026 ' +
+          'la specializări cu praguri apropiate: pragurile mici s-au mișcat mult mai mult decât cele mari. ' +
+          'Pe 1.504 specializări din 2026, folosind doar date din 2025, 81,72% dintre praguri au fost ' +
+          'în această bandă (46,68% înainte de ajustare). Lățimea a fost măsurată pe același an, ' +
+          'deci cifra nu este o validare independentă; aceasta va veni cu rezultatele din 2027. ') +
+      'Etichetele sunt orientative, nu garanții de admitere.';
 
     // the list
     const needle = fold(search.value.trim());

@@ -171,7 +171,10 @@ export interface FittedModel {
   readonly sigma: number;
   /** County-wide year-shift spread. */
   readonly tau: number;
-  /** Predictive spread over targetYear - baseYear annual increments. */
+  /**
+   * County-wide predictive spread over targetYear - baseYear annual
+   * increments. A course's own spread can be wider; see {@link predictiveSd}.
+   */
   readonly sd: number;
   /** County-wide shifts actually observed in the history, oldest first. */
   readonly observedShifts: readonly ObservedShift[];
@@ -181,8 +184,22 @@ export interface FittedModel {
    * A prediction resting on priors is much weaker and the UI says so.
    */
   readonly evidence: 'estimated' | 'prior';
+  /**
+   * One-year spread floor by base cutoff, applied while `evidence` is `prior`.
+   * `null` when the caller supplied none. See `calibration.ts`.
+   */
+  readonly spreadFloor: ((cutoff: number) => number) | null;
   /** Rows of the base year, by {@link specKey}. */
   readonly base: ReadonlyMap<string, AdmissionRow>;
+}
+
+export interface FitOptions {
+  /**
+   * A measured one-year spread, as a function of the base cutoff, below which
+   * a short-history forecast may not fall. Ignored once the history is long
+   * enough for the county's own pooled errors to set the spread.
+   */
+  readonly spreadFloor?: (cutoff: number) => number;
 }
 
 /**
@@ -196,6 +213,7 @@ export interface FittedModel {
 export function fitCutoffModel(
   history: readonly CountyDataset[],
   targetYear: number,
+  options: FitOptions = {},
 ): FittedModel {
   if (!Number.isInteger(targetYear)) throw new ModelError('targetYear must be an integer');
   if (history.length === 0) throw new ModelError('cannot fit a model with no history');
@@ -326,6 +344,7 @@ export function fitCutoffModel(
     sd,
     observedShifts,
     evidence: corrected !== null ? 'estimated' : 'prior',
+    spreadFloor: options.spreadFloor ?? null,
     base: new Map(latest.rows.map((r) => [specKey(r), r])),
   };
 }
@@ -353,6 +372,20 @@ export type Prediction =
     };
 
 /**
+ * Predictive spread for a course whose base-year cutoff is `cutoff`.
+ *
+ * The county fit gives one spread for every course. While that fit rests on
+ * priors, a supplied floor widens it where real cutoffs at that level have
+ * been seen to move further. The floor is a one-year figure and accumulates
+ * over the forecast horizon like the county spread does.
+ */
+export function predictiveSd(model: FittedModel, cutoff: number): number {
+  if (model.evidence !== 'prior' || model.spreadFloor === null) return model.sd;
+  const horizon = Math.sqrt(model.targetYear - model.baseYear);
+  return Math.max(model.sd, model.spreadFloor(cutoff) * horizon);
+}
+
+/**
  * Predict whether `media` clears a specialization's cutoff in the target year.
  *
  * @param media the candidate's media de admitere, or `null` to ask only about
@@ -378,7 +411,7 @@ export function predict(
   if (row.lastMedia === null) return { kind: 'unavailable', reason: 'no-cutoff' };
 
   const cutoff = row.lastMedia;
-  const sd = model.sd;
+  const sd = predictiveSd(model, cutoff);
   const probability = media === null ? 0.5 : normalCdf((media - cutoff) / Math.hypot(sd, mediaSd));
 
   return {

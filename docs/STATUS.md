@@ -53,7 +53,8 @@ its npm typecheck, ESLint, test, and build commands directly.
 - These are computerized allocation tables. Aptitude-gated programs and later
   admission rounds are not included by the source snapshots.
 - A 2025-only forecast has now been scored against 1,504 matched 2026 cutoffs:
-  46.68% coverage of nominal 80% intervals. Two real seasons cannot independently
+  46.68% coverage of nominal 80% intervals before the spread floor described
+  under “Empirical spread floor” below. Two real seasons cannot independently
   validate a spread learned from annual changes; see `docs/MODEL.md`.
 - Short-history uncertainty retains prior floors and incorporates observed
   county shocks. Synthetic held-out tests improve under larger shared shocks;
@@ -131,3 +132,22 @@ calibrations are independent of the newly populated admission cutoffs.
   and eligibility. Storage errors are surfaced; printing remains available.
 - Catalog rows expose the same historical comparison and source links.
   The shared chart now covers the full 1–10 admission-grade range.
+
+## Empirical spread floor — 2026-12-15
+
+- Short-history forecasts now widen each course's band to at least the spread
+  measured on the 1,504 official 2025 to 2026 changes at that cutoff level:
+  about ±1.35 below 8.00, narrowing to ±0.30 above 9.50. The county fit still
+  applies when it is wider. See `docs/MODEL.md` and
+  `app/src/model/calibration.ts`.
+- A 2025-only forecast now covers 81.72% of 2026 cutoffs (46.68% before), and
+  81.05% when the floor is refitted without the scored county. Both figures use
+  2026 outcomes to set the width, and all counties share one national exam, so
+  neither is an independent validation. That comes with the 2027 allocation.
+- The interface shows the range of band widths across the county and states the
+  in-sample caveat. `just model-audit` prints the three coverage figures and
+  the table; `pipeline/test/calibration.test.ts` recomputes the table from the
+  published data and pins the figures.
+- Dependencies were updated the same day: `vitest` 3 to 5 and in-range updates
+  elsewhere. Four moderate `glob`/`minimatch` advisories remain under
+  `workbox-build`, which has no fixed release.
