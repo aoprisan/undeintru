@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bucketScored, epochCopy, filterScored, groupCopy, modelNoteCopy, score, targetYear, verdictCopy,
 } from '../../app/src/ui/summary.js';
-import { fold, nSpec } from '../../app/src/ui/text.js';
+import { fold, initialCounty, nSpec, schoolDisplayName } from '../../app/src/ui/text.js';
 import { empiricalSpread, fitCutoffModel } from '../src/model.js';
 import { PUBLIC_DATA_DIR } from '../src/paths.js';
 import { assertCountyDataset } from '../src/schema.js';
@@ -113,5 +113,28 @@ describe('page summary for Sibiu', () => {
     expect(note).toContain('81,72%');
     expect(note).toContain('nu este o validare independentă');
     expect(note).toContain('nu garanții de admitere');
+  });
+});
+
+describe('opening county and school names', () => {
+  it('opens on the remembered county, else Sibiu, else the first published', () => {
+    expect(initialCounty(['AB', 'CJ', 'SB'], null)).toBe('SB');
+    expect(initialCounty(['AB', 'CJ', 'SB'], 'CJ')).toBe('CJ');
+    expect(initialCounty(['AB', 'CJ', 'SB'], 'ZZ')).toBe('SB');
+    expect(initialCounty(['AB', 'CJ'], null)).toBe('AB');
+    expect(initialCounty([], 'SB')).toBeUndefined();
+  });
+
+  it('lowers connecting words in mixed-case school names for display', () => {
+    expect(schoolDisplayName('Colegiul Național "Samuel Von Brukenthal" Sibiu'))
+      .toBe('Colegiul Național "Samuel von Brukenthal" Sibiu');
+    expect(schoolDisplayName('Colegiul "Școala Națională De Gaz" Mediaș'))
+      .toBe('Colegiul "Școala Națională de Gaz" Mediaș');
+    expect(schoolDisplayName('Liceul Tehnologic Construcții Și Arhitectură "Carol I" Sibiu'))
+      .toBe('Liceul Tehnologic Construcții și Arhitectură "Carol I" Sibiu');
+    expect(schoolDisplayName('COLEGIUL "ȘCOALA NAȚIONALĂ DE GAZ" MEDIAȘ'))
+      .toBe('COLEGIUL "ȘCOALA NAȚIONALĂ DE GAZ" MEDIAȘ');
+    expect(schoolDisplayName('Liceul Teoretic "Onisifor Ghibu" Sibiu'))
+      .toBe('Liceul Teoretic "Onisifor Ghibu" Sibiu');
   });
 });

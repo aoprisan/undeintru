@@ -1,6 +1,7 @@
 import type { AdmissionRow, CountyDataset } from './data/schema.js';
 import { courseId, courseSnapshots, readShortlist, type SavedCourse } from './data/shortlist.js';
 import { countyName } from './data/counties.js';
+import { schoolDisplayName } from './ui/text.js';
 
 const STORAGE_KEY = 'undeintru.preferences.v1';
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTMLElementTagNameMap[K] {
@@ -90,7 +91,7 @@ export function buildShortlist(): {
       if (!row) return;
       const id = courseId(row);
       const li = node('li');
-      li.append(node('h3', row.schoolName), node('p', `${row.specLabel} · ${countyName(row.county)} · ${row.limba}`));
+      li.append(node('h3', schoolDisplayName(row.schoolName)), node('p', `${row.specLabel} · ${countyName(row.county)} · ${row.limba}`));
       li.append(historicalFacts(entry.snapshots));
       const actions = node('div');
       actions.className = 'shortlist-actions';
@@ -98,7 +99,7 @@ export function buildShortlist(): {
         const button = node('button', label);
         button.type = 'button';
         button.className = 'chip';
-        button.setAttribute('aria-label', `${label}: ${row.schoolName}, ${row.specLabel}`);
+        button.setAttribute('aria-label', `${label}: ${schoolDisplayName(row.schoolName)}, ${row.specLabel}`);
         button.disabled = offset !== 0 && (index + offset < 0 || index + offset >= saved.length);
         button.addEventListener('click', () => {
           if (offset === 0) saved.splice(index, 1);

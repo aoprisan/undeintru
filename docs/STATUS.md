@@ -165,3 +165,17 @@ calibrations are independent of the newly populated admission cutoffs.
   county load with retry, and an offline reload under the service worker.
   `just e2e` runs it; CI runs it after the build. It replaces the manual
   browser checks noted above.
+
+## Sibiu as the opening county — 2026-12-15
+
+- The app opens on Sibiu, where the school estimator's pilot runs, instead of
+  the first county alphabetically. A county chosen from the list is remembered
+  in this browser's local storage and reopened on the next visit; without
+  storage the page still opens on Sibiu.
+- Mixed-case school names from the 2026 source capitalize connecting words
+  ("Samuel Von Brukenthal", "Școala Națională De Gaz"). The page lowers them
+  for display only; published data keeps the source spelling, and names
+  published entirely in capitals are unchanged.
+- `initialCounty` and `schoolDisplayName` in `app/src/ui/text.ts` are covered by
+  `pipeline/test/ui-summary.test.ts`; a browser test covers the opening county
+  and the reload.

@@ -7,6 +7,20 @@ async function openSibiu(page: Page): Promise<void> {
   await expect(page.locator('#verdict')).toHaveText('Scrie media de admitere.');
 }
 
+test('opens on Sibiu and remembers another county', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('#county')).toHaveValue('SB');
+  await expect(page.locator('.verdict-sub')).toContainText('în Sibiu');
+  await expect(page.locator('.chart .row h3').filter({ hasText: 'Brukenthal' }).first())
+    .toContainText('Samuel von Brukenthal');
+
+  await page.locator('#county').selectOption('CJ');
+  await expect(page.locator('.verdict-sub')).toContainText('în Cluj');
+  await page.reload();
+  await expect(page.locator('#county')).toHaveValue('CJ');
+  await expect(page.locator('.verdict-sub')).toContainText('în Cluj');
+});
+
 test('answers for a typed admission average', async ({ page }) => {
   const failures: string[] = [];
   page.on('pageerror', (error) => failures.push(error.message));

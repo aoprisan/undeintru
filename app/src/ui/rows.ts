@@ -4,7 +4,7 @@ import type { AdmissionRow } from '../data/schema.js';
 import { chanceBand } from '../model/predict.js';
 import { el, pos } from './dom.js';
 import type { Scored } from './summary.js';
-import { CHANCE_LABEL, fmt } from './text.js';
+import { CHANCE_LABEL, fmt, schoolDisplayName } from './text.js';
 
 /**
  * A row is a small multiple of the ruler at the top: the same 1–10 scale, the
@@ -30,7 +30,7 @@ export function buildRow(row: AdmissionRow, index: number): RowView {
   const meta = el('div', { class: 'row-meta' });
 
   li.append(
-    el('div', { class: 'row-id' }, el('h3', {}, row.schoolName), el('p', {}, details.join(' · '))),
+    el('div', { class: 'row-id' }, el('h3', {}, schoolDisplayName(row.schoolName)), el('p', {}, details.join(' · '))),
     meta,
     plot,
   );
