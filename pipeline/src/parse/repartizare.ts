@@ -103,7 +103,6 @@ export function toFiliera(label: string, ctx: ParseContext): Filiera {
  * @throws ParserNotImplementedError until fixtures exist to write it against.
  * @throws PageStructureError when a page does not match the fixtures.
  */
-export function parseRepartizarePage(html: string, ctx: ParseContext): AdmissionRow[] {
-  void html;
+export function parseRepartizarePage(_html: string, ctx: ParseContext): AdmissionRow[] {
   throw new ParserNotImplementedError(ctx.sourceUrl);
 }
