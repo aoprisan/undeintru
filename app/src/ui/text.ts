@@ -1,6 +1,6 @@
 /** Wording helpers with no DOM in them, so the test suite can run them. */
 
-import type { Filiera } from '../data/schema.js';
+import type { CountyDataset, Filiera } from '../data/schema.js';
 import type { Chance } from '../model/predict.js';
 
 export const fmt = (m: number): string => m.toFixed(2);
@@ -24,6 +24,16 @@ export function fold(s: string): string {
     .replace(/ș|ş/gi, 's')
     .replace(/ț|ţ/gi, 't')
     .toLowerCase();
+}
+
+/** How a dataset's origin is named beside its figures. */
+export function provenanceLabel(dataset: Pick<CountyDataset, 'provenance' | 'year'>): string {
+  if (dataset.provenance === 'synthetic') return 'DATE SIMULATE';
+  if (dataset.provenance === 'derived') {
+    return `Neverificat: preluat din coloana „ultima medie din anul anterior” a tabelului oficial ${dataset.year + 1}, ` +
+      'fără locuri; nu intră în estimare';
+  }
+  return 'Date oficiale';
 }
 
 const NAME_PARTICLES = new Set(['De', 'Și', 'Cel', 'Cu', 'Von', 'Lui', 'Din', 'Pentru']);

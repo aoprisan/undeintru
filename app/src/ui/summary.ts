@@ -162,7 +162,7 @@ export function bucketScored(
   const cutoff = (s: Scored): number => (s.prediction.kind === 'estimate' ? s.prediction.cutoff : -1);
   buckets.above.sort((a, b) => cutoff(b) - cutoff(a) || byName(a, b));
   buckets.below.sort((a, b) => cutoff(a) - cutoff(b) || byName(a, b));
-  buckets.open.sort((a, b) => b.row.seats - a.row.seats || byName(a, b));
+  buckets.open.sort((a, b) => (b.row.seats ?? 0) - (a.row.seats ?? 0) || byName(a, b));
   buckets.aside.sort(byName);
   return buckets;
 }

@@ -84,7 +84,7 @@ export function specKey(row: Pick<AdmissionRow, 'schoolCode' | 'specId'>): strin
 
 /** A lowest admitted mark does not establish a competitive threshold with vacancies. */
 export function hasVacancies(row: AdmissionRow): boolean {
-  return row.occupiedSeats !== undefined && row.occupiedSeats < row.seats;
+  return row.occupiedSeats !== undefined && row.seats !== null && row.occupiedSeats < row.seats;
 }
 
 /** Stable course identity across reassigned option codes; ambiguous matches are excluded. */
@@ -211,10 +211,12 @@ export interface FitOptions {
  *   not in the future, or any year outside the current media-formula epoch.
  */
 export function fitCutoffModel(
-  history: readonly CountyDataset[],
+  allHistory: readonly CountyDataset[],
   targetYear: number,
   options: FitOptions = {},
 ): FittedModel {
+  // Unverified cutoffs are history to show, not evidence to learn from.
+  const history = allHistory.filter((d) => d.provenance !== 'derived');
   if (!Number.isInteger(targetYear)) throw new ModelError('targetYear must be an integer');
   if (history.length === 0) throw new ModelError('cannot fit a model with no history');
 

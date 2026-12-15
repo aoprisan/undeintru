@@ -411,7 +411,10 @@ function buildUi(index: DatasetIndex): void {
       dataNote.textContent = synthetic
         ? 'Deocamdată sunt date simulate, generate în acest proiect. Cifrele reale vin din ' +
           'listele publicate pe admitere.edu.ro, descărcate și verificate înainte de publicare.'
-        : `Praguri publicate pe admitere.edu.ro pentru ${countyName(code)}, ${newest.year}. Locurile și codurile sunt istorice, nu oferta confirmată pentru anul estimat.`;
+        : `Praguri publicate pe admitere.edu.ro pentru ${countyName(code)}, ${newest.year}. Locurile și codurile sunt istorice, nu oferta confirmată pentru anul estimat.` +
+          datasets.filter((d) => d.provenance === 'derived').map((d) =>
+            ` Pragurile din ${d.year} sunt preluate din coloana „anul anterior” a tabelului ${d.year + 1}, ` +
+            'nu sunt verificate și nu intră în estimare; le găsești la „Istoric și surse”.').join('');
 
       chart.hidden = false;
       ruler.hidden = false;

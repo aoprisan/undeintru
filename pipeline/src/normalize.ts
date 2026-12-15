@@ -19,7 +19,7 @@ import type { AdmissionRow, Provenance } from './schema.js';
 export interface NormalizedFile {
   readonly year: number;
   readonly county: string;
-  /** Parsed pages are always 'official'; the mock generator writes 'synthetic'. */
+  /** Parsed pages are 'official'; the mock generator writes 'synthetic'; a previous-year column is 'derived'. */
   readonly provenance: Provenance;
   readonly sources: readonly string[];
   readonly rows: readonly AdmissionRow[];

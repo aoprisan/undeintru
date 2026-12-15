@@ -21,6 +21,19 @@ test('opens on Sibiu and remembers another county', async ({ page }) => {
   await expect(page.locator('.verdict-sub')).toContainText('în Cluj');
 });
 
+test('shows 2024 Sibiu cutoffs as unverified history only', async ({ page }) => {
+  await openSibiu(page);
+  await expect(page.locator('.epoch')).toContainText('praguri 2026 → estimare 2027');
+  await page.locator('#search').fill('Gheorghe Lazăr" Sibiu');
+  const row = page.locator('.chart .row').filter({ hasText: 'Matematică-Informatică' });
+  await row.getByText('Istoric și surse').click();
+  await expect(row.locator('tbody tr')).toHaveCount(3);
+  await expect(row.locator('tbody tr').nth(2)).toContainText('2024 / — (neverificat)');
+  await expect(row.locator('tbody tr').nth(2)).toContainText('9.57');
+  await expect(row.locator('tbody tr').nth(2)).toContainText('necunoscut');
+  await expect(row).toContainText('2024 · Neverificat: preluat din coloana „ultima medie din anul anterior” a tabelului oficial 2025');
+});
+
 test('answers for a typed admission average', async ({ page }) => {
   const failures: string[] = [];
   page.on('pageerror', (error) => failures.push(error.message));

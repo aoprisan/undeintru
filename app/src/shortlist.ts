@@ -1,7 +1,7 @@
 import type { AdmissionRow, CountyDataset } from './data/schema.js';
 import { courseId, courseSnapshots, readShortlist, type SavedCourse } from './data/shortlist.js';
 import { countyName } from './data/counties.js';
-import { schoolDisplayName } from './ui/text.js';
+import { provenanceLabel, schoolDisplayName } from './ui/text.js';
 
 const STORAGE_KEY = 'undeintru.preferences.v1';
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTMLElementTagNameMap[K] {
@@ -29,16 +29,18 @@ export function historicalFacts(snapshots: readonly CountyDataset[]): HTMLElemen
     const row = dataset.rows[0];
     if (!row) continue;
     const tr = node('tr');
-    tr.append(node('td', `${dataset.year} / ${row.specId}`),
+    // A derived row borrows the next year's option code as its key; do not show it as that year's.
+    const derived = dataset.provenance === 'derived';
+    tr.append(node('td', derived ? `${dataset.year} / — (neverificat)` : `${dataset.year} / ${row.specId}`),
       node('td', row.lastMedia === null ? 'Nepublicată' : row.lastMedia.toFixed(2)),
-      node('td', `${row.seats} / ${row.occupiedSeats ?? 'necunoscut'}`));
+      node('td', row.seats === null ? 'necunoscut' : `${row.seats} / ${row.occupiedSeats ?? 'necunoscut'}`));
     body.append(tr);
   }
   table.append(body);
   wrap.append(table);
   if (snapshots.length < 2) wrap.append(node('p', 'Nu există o potrivire istorică unică pentru comparație.'));
   for (const dataset of snapshots) {
-    const source = node('p', `${dataset.year} · ${dataset.provenance === 'synthetic' ? 'DATE SIMULATE' : 'Date oficiale'} · publicate în aplicație ${dataset.generatedAt.slice(0, 10)} `);
+    const source = node('p', `${dataset.year} · ${provenanceLabel(dataset)} · publicate în aplicație ${dataset.generatedAt.slice(0, 10)} `);
     if (dataset.provenance === 'synthetic') source.className = 'synthetic-note';
     for (const url of dataset.sources) {
       // Sources are data: never turn an arbitrary scheme into a clickable link.
