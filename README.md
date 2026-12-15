@@ -12,10 +12,13 @@ pipeline in this repo downloads, parses and validates ahead of time.
 
 ```
 app/                    Vite vanilla-ts PWA (no framework)
-  src/main.ts           the whole interface — see docs/UI.md
+  src/main.ts           page layout, state and events — see docs/UI.md
+  src/ui/               rows, estimator, and the DOM-free page summary
+  e2e/                  Playwright browser smoke tests (`just e2e`)
   src/data/schema.ts    the shared data contract — see below
   src/data/counties.ts  county codes to names ("SB" -> "Sibiu")
   src/model/predict.ts  the admission model — see docs/MODEL.md
+  src/model/calibration.ts  spread floor measured on real changes
   src/model/marks.ts    the marks model — see docs/MARKS.md
   src/fonts/            self-hosted woff2 subsets, so there is no font CDN
   public/data/v1/       published JSON, written by `just emit`

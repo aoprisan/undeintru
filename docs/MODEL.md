@@ -214,3 +214,51 @@ volatile scenarios. It is not a guarantee of calibrated probabilities, and
 retains the prior-evidence warning. The longer-history pooled estimator and
 its existing synthetic validation are unchanged. Duplicate history years now
 raise `ModelError` rather than silently changing which transitions are fitted.
+
+
+## Empirical spread floor by cutoff level (2026-12-15)
+
+The 46.68% above has a specific cause. A single county-wide width assumes every
+cutoff moves alike, and the real 2025 to 2026 changes do not. Across the 1,504
+matched pairs, the size of the change that contained four courses in five was:
+
+| Base cutoff | Pairs | 80% of changes within | Floor `sd` |
+| --- | ---: | ---: | ---: |
+| below 8.00 | 700 | ±1.35 | 1.05 |
+| 8.00–8.49 | 237 | ±0.85 | 0.66 |
+| 8.50–8.99 | 285 | ±0.62 | 0.48 |
+| 9.00–9.49 | 224 | ±0.40 | 0.31 |
+| 9.50–10.00 | 58 | ±0.30 | 0.23 |
+
+`app/src/model/calibration.ts` turns this into a floor on the predictive
+spread. Each band's floor is its 80th-percentile absolute change divided by
+`Z_80`, measured about zero because the forecast assumes no drift. Knots sit at
+7.75, 8.25, 8.75, 9.25 and 9.75; the floor is linear between them and constant
+beyond, and is never allowed to rise with the cutoff. `predict` uses
+`max(county sd, floor(base cutoff))`, both scaled by the square root of the
+forecast horizon. The floor applies only while `evidence` is `prior`: once a
+county has three observed transitions its own pooled errors set the spread, as
+before. The app passes the floor; the synthetic validation above does not, so
+those results are unchanged.
+
+`just model-audit` scores a 2025-only fit on 2026 three ways:
+
+| Forecast | Coverage of the nominal 80% interval |
+| --- | ---: |
+| County prior alone | 46.68% |
+| With the published floor | 81.72% |
+| With the floor refitted without the scored county | 81.05% |
+
+Read these for what they are. The floor was measured on the same 2026 outcomes
+it is scored on, so 81.72% is in-sample. Leaving a county out shows the table
+is not driven by any one county, but every county sat the same national exam,
+and in 2026 that moved the median cutoff by −0.42. The floor therefore encodes
+one draw of the shared shock. Held-out coverage by county still ranges from 62% to 100%
+among counties with at least 20 pairs. The first independent test is the 2027
+allocation; refit the table then, pooling both transitions.
+
+Two limits remain. The normal shape understates the tails: 5% of changes
+exceeded ±1.87, more than a normal matched at the 80% point allows, so
+probabilities near 0 and 1 are still too confident. And the 2026 changes were
+mostly downward, while the forecast stays centred on last year's cutoff by
+design; one season cannot distinguish a trend from a shock.
